@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cross Stitch Generator</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>Cross Stitch Generator</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="button button-primary" id="printButton" type="button" disabled>
+            Print
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="control-panel" aria-label="Pattern controls">
+          <section class="upload-panel">
+            <label class="drop-zone" id="dropZone" for="imageInput">
+              <input id="imageInput" type="file" accept="image/*">
+              <span class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img">
+                  <path d="M12 3v12m0-12 4.5 4.5M12 3 7.5 7.5"></path>
+                  <path d="M4 14.5V18a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3.5"></path>
+                </svg>
+              </span>
+              <span class="drop-title">Drop or choose a picture</span>
+              <span class="drop-meta" id="fileName">Demo draft loaded</span>
+            </label>
+          </section>
+
+          <section class="controls">
+            <div class="control-row">
+              <label for="longEdge">Long edge stitches</label>
+              <output id="longEdgeValue" for="longEdge">72</output>
+              <input id="longEdge" type="range" min="16" max="160" value="72" step="2">
+            </div>
+
+            <div class="control-row">
+              <label for="colorCount">Draft colors</label>
+              <output id="colorCountValue" for="colorCount">10</output>
+              <input id="colorCount" type="range" min="2" max="64" value="10" step="1">
+            </div>
+
+            <div class="control-row">
+              <label for="cellSize">Draft scale</label>
+              <output id="cellSizeValue" for="cellSize">12 px</output>
+              <input id="cellSize" type="range" min="6" max="22" value="12" step="1">
+            </div>
+
+            <div class="switch-row">
+              <label class="switch">
+                <input id="gridToggle" type="checkbox" checked>
+                <span>Grid</span>
+              </label>
+              <label class="switch">
+                <input id="symbolToggle" type="checkbox" checked>
+                <span>Symbols</span>
+              </label>
+            </div>
+
+            <button class="button button-primary full-width" id="generateButton" type="button">
+              Generate Pattern
+            </button>
+          </section>
+
+          <section class="source-panel" aria-label="Source image">
+            <div class="panel-heading">
+              <h2>Source</h2>
+              <span id="sourceSize">640 x 440</span>
+            </div>
+            <canvas id="sourceCanvas" width="320" height="220"></canvas>
+          </section>
+
+          <section class="stats-panel" aria-label="Pattern statistics">
+            <div>
+              <span>Pattern</span>
+              <strong id="patternSize">72 x 50</strong>
+            </div>
+            <div>
+              <span>Stitches</span>
+              <strong id="stitchCount">3600</strong>
+            </div>
+            <div>
+              <span>Colors</span>
+              <strong id="paletteCount">10</strong>
+            </div>
+          </section>
+        </aside>
+
+        <section class="draft-area" aria-label="Generated pattern">
+          <div class="draft-toolbar">
+            <div>
+              <p class="eyebrow">Generated draft</p>
+              <h2 id="draftTitle">Pattern preview</h2>
+            </div>
+          </div>
+
+          <div class="print-summary" aria-label="Print summary">
+            <span>Pattern <strong id="printPatternSize">72 x 50</strong></span>
+            <span>Stitches <strong id="printStitchCount">3600</strong></span>
+            <span>Colors <strong id="printPaletteCount">10</strong></span>
+          </div>
+
+          <div class="canvas-frame fit" id="canvasFrame">
+            <canvas id="patternCanvas"></canvas>
+          </div>
+
+          <section class="palette-panel" aria-label="Palette">
+            <div class="panel-heading">
+              <h2>Palette</h2>
+              <span id="paletteSummary">10 colors</span>
+            </div>
+            <div class="palette-grid" id="paletteGrid"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>
