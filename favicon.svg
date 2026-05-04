@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cross stitch pattern icon">
+  <rect width="64" height="64" rx="12" fill="#fbfaf6"/>
+  <rect x="8" y="8" width="48" height="48" rx="7" fill="#e7f3ef" stroke="#16756f" stroke-width="3"/>
+
+  <g fill="#ffffff" stroke="#aab6ae" stroke-width="1">
+    <rect x="13" y="13" width="10" height="10" rx="2"/>
+    <rect x="27" y="13" width="10" height="10" rx="2"/>
+    <rect x="41" y="13" width="10" height="10" rx="2"/>
+    <rect x="13" y="27" width="10" height="10" rx="2"/>
+    <rect x="27" y="27" width="10" height="10" rx="2"/>
+    <rect x="41" y="27" width="10" height="10" rx="2"/>
+    <rect x="13" y="41" width="10" height="10" rx="2"/>
+    <rect x="27" y="41" width="10" height="10" rx="2"/>
+    <rect x="41" y="41" width="10" height="10" rx="2"/>
+  </g>
+
+  <g fill="none" stroke-width="2.5" stroke-linecap="round">
+    <path d="M16 16l4 4M20 16l-4 4" stroke="#d45d4c"/>
+    <path d="M44 16l4 4M48 16l-4 4" stroke="#c4922f"/>
+    <path d="M30 30l4 4M34 30l-4 4" stroke="#16756f"/>
+    <path d="M16 44l4 4M20 44l-4 4" stroke="#16756f"/>
+    <path d="M44 44l4 4M48 44l-4 4" stroke="#d45d4c"/>
+  </g>
+</svg>

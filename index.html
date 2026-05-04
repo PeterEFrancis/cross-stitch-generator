@@ -49,12 +49,6 @@
               <input id="colorCount" type="range" min="2" max="64" value="10" step="1">
             </div>
 
-            <div class="control-row">
-              <label for="cellSize">Draft scale</label>
-              <output id="cellSizeValue" for="cellSize">12 px</output>
-              <input id="cellSize" type="range" min="6" max="22" value="12" step="1">
-            </div>
-
             <div class="switch-row">
               <label class="switch">
                 <input id="gridToggle" type="checkbox" checked>
@@ -101,6 +95,16 @@
               <p class="eyebrow">Generated draft</p>
               <h2 id="draftTitle">Pattern preview</h2>
             </div>
+            <div class="draft-tools" aria-label="Pattern view controls">
+              <button class="icon-button" id="zoomOutButton" type="button" aria-label="Zoom out" title="Zoom out">-</button>
+              <label class="zoom-control" for="zoomRange">
+                <span class="visually-hidden">Zoom</span>
+                <input id="zoomRange" type="range" min="0.5" max="2.5" value="1" step="0.1">
+              </label>
+              <output class="zoom-value" id="zoomValue" for="zoomRange">100%</output>
+              <button class="icon-button" id="zoomInButton" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+              <button class="icon-button reset-button" id="resetViewButton" type="button" aria-label="Reset view" title="Reset view">1:1</button>
+            </div>
           </div>
 
           <div class="print-summary" aria-label="Print summary">
@@ -109,7 +113,7 @@
             <span>Colors <strong id="printPaletteCount">10</strong></span>
           </div>
 
-          <div class="canvas-frame fit" id="canvasFrame">
+          <div class="canvas-frame" id="canvasFrame" title="Drag to pan">
             <canvas id="patternCanvas"></canvas>
           </div>
 

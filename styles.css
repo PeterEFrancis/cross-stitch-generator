@@ -83,6 +83,7 @@ h2 {
 }
 
 .topbar-actions,
+.draft-tools,
 .switch-row {
   display: flex;
   align-items: center;
@@ -138,6 +139,18 @@ h2 {
 
 .full-width {
   width: 100%;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .workspace {
@@ -343,12 +356,42 @@ h2 {
   margin-bottom: 14px;
 }
 
+.draft-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .icon-button {
   display: grid;
   place-items: center;
   width: 42px;
   padding: 0;
   border-color: var(--line);
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.reset-button {
+  width: 48px;
+}
+
+.zoom-control {
+  display: flex;
+  align-items: center;
+  min-width: 118px;
+}
+
+.zoom-control input {
+  width: 128px;
+  accent-color: var(--teal);
+}
+
+.zoom-value {
+  min-width: 48px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 850;
+  text-align: right;
 }
 
 .canvas-frame {
@@ -366,6 +409,13 @@ h2 {
     linear-gradient(0deg, rgba(24, 33, 31, 0.035) 1px, transparent 1px),
     #f7f8f5;
   background-size: 24px 24px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.canvas-frame.is-panning {
+  cursor: grabbing;
 }
 
 #patternCanvas {
@@ -375,11 +425,6 @@ h2 {
   background: #fff;
   box-shadow: 0 12px 34px rgba(24, 33, 31, 0.16);
   image-rendering: pixelated;
-}
-
-.canvas-frame.fit #patternCanvas {
-  max-width: 100%;
-  height: auto;
 }
 
 .palette-panel {
@@ -489,6 +534,24 @@ h2 {
     min-height: 42vh;
     padding: 10px;
   }
+
+  .draft-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .draft-tools {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .zoom-control {
+    flex: 1 1 130px;
+  }
+
+  .zoom-control input {
+    width: 100%;
+  }
 }
 
 @media print {
@@ -523,7 +586,8 @@ h2 {
   }
 
   .topbar-actions,
-  .control-panel {
+  .control-panel,
+  .draft-tools {
     display: none;
   }
 

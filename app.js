@@ -1,14 +1,31 @@
 "use strict";
 
-const symbols = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const STORAGE_KEY = "crossStitchGeneratorState";
+const BASE_CELL_SIZE = 16;
+const MAX_CANVAS_SCALE = 2;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2.5;
+const ZOOM_STEP = 0.1;
+const symbols = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz*#@$%&?!".split("");
 
 const state = {
   image: null,
   imageName: "Demo draft loaded",
+  imageDataUrl: null,
   palette: [],
   assignments: [],
   patternWidth: 0,
-  patternHeight: 0
+  patternHeight: 0,
+  zoom: 1
+};
+
+const panState = {
+  active: false,
+  pointerId: null,
+  startX: 0,
+  startY: 0,
+  scrollLeft: 0,
+  scrollTop: 0
 };
 
 const elements = {
@@ -19,12 +36,16 @@ const elements = {
   longEdgeValue: document.querySelector("#longEdgeValue"),
   colorCount: document.querySelector("#colorCount"),
   colorCountValue: document.querySelector("#colorCountValue"),
-  cellSize: document.querySelector("#cellSize"),
-  cellSizeValue: document.querySelector("#cellSizeValue"),
   gridToggle: document.querySelector("#gridToggle"),
   symbolToggle: document.querySelector("#symbolToggle"),
   generateButton: document.querySelector("#generateButton"),
   printButton: document.querySelector("#printButton"),
+  zoomOutButton: document.querySelector("#zoomOutButton"),
+  zoomInButton: document.querySelector("#zoomInButton"),
+  resetViewButton: document.querySelector("#resetViewButton"),
+  zoomRange: document.querySelector("#zoomRange"),
+  zoomValue: document.querySelector("#zoomValue"),
+  canvasFrame: document.querySelector("#canvasFrame"),
   sourceCanvas: document.querySelector("#sourceCanvas"),
   patternCanvas: document.querySelector("#patternCanvas"),
   sourceSize: document.querySelector("#sourceSize"),
@@ -42,6 +63,7 @@ const elements = {
 const sourceContext = elements.sourceCanvas.getContext("2d", { willReadFrequently: true });
 const patternContext = elements.patternCanvas.getContext("2d");
 let generateTimer = 0;
+let persistTimer = 0;
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -70,10 +92,66 @@ function formatNumber(value) {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
+function setRangeValue(element, value) {
+  const parsed = Number(value);
+
+  if (!Number.isFinite(parsed)) {
+    return;
+  }
+
+  element.value = String(clamp(parsed, Number(element.min), Number(element.max)));
+}
+
+function readSavedState() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  } catch (error) {
+    console.warn("Could not read saved pattern state", error);
+    return {};
+  }
+}
+
+function persistState() {
+  const payload = {
+    imageName: state.imageDataUrl ? state.imageName : "",
+    imageDataUrl: state.imageDataUrl,
+    longEdge: Number(elements.longEdge.value),
+    colorCount: Number(elements.colorCount.value),
+    grid: elements.gridToggle.checked,
+    symbols: elements.symbolToggle.checked,
+    zoom: state.zoom,
+    panX: elements.canvasFrame.scrollLeft,
+    panY: elements.canvasFrame.scrollTop
+  };
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch (error) {
+    console.warn("Could not save pattern state", error);
+  }
+}
+
+function schedulePersistState() {
+  window.clearTimeout(persistTimer);
+  persistTimer = window.setTimeout(persistState, 150);
+}
+
 function updateControlLabels() {
   elements.longEdgeValue.value = elements.longEdge.value;
   elements.colorCountValue.value = elements.colorCount.value;
-  elements.cellSizeValue.value = `${elements.cellSize.value} px`;
+}
+
+function updateZoomLabel() {
+  elements.zoomRange.value = String(state.zoom);
+  elements.zoomValue.value = `${Math.round(state.zoom * 100)}%`;
+}
+
+function currentCellSize() {
+  return Math.max(6, Math.round(BASE_CELL_SIZE * state.zoom));
+}
+
+function canvasScale() {
+  return Math.min(MAX_CANVAS_SCALE, Math.max(1, window.devicePixelRatio || 1));
 }
 
 function calculatePatternSize(image, longEdge) {
@@ -250,18 +328,22 @@ function drawPattern() {
     return;
   }
 
-  const cellSize = Number(elements.cellSize.value);
+  const cellSize = currentCellSize();
+  const scale = canvasScale();
   const width = state.patternWidth;
   const height = state.patternHeight;
   const canvasWidth = width * cellSize;
   const canvasHeight = height * cellSize;
 
-  elements.patternCanvas.width = canvasWidth;
-  elements.patternCanvas.height = canvasHeight;
+  elements.patternCanvas.width = Math.round(canvasWidth * scale);
+  elements.patternCanvas.height = Math.round(canvasHeight * scale);
+  elements.patternCanvas.style.width = `${canvasWidth}px`;
+  elements.patternCanvas.style.height = `${canvasHeight}px`;
+  patternContext.setTransform(scale, 0, 0, scale, 0, 0);
   patternContext.clearRect(0, 0, canvasWidth, canvasHeight);
   patternContext.textAlign = "center";
   patternContext.textBaseline = "middle";
-  patternContext.font = `800 ${Math.max(7, Math.floor(cellSize * 0.52))}px ui-sans-serif, system-ui, sans-serif`;
+  patternContext.font = `900 ${Math.max(10, Math.floor(cellSize * 0.64))}px ui-sans-serif, system-ui, sans-serif`;
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -274,8 +356,8 @@ function drawPattern() {
       patternContext.fillRect(left, top, cellSize, cellSize);
 
       if (elements.symbolToggle.checked && cellSize >= 8) {
-        patternContext.fillStyle = luminance(color) > 0.55 ? "rgba(24, 33, 31, 0.74)" : "rgba(255, 255, 255, 0.86)";
-        patternContext.fillText(color.symbol, left + cellSize / 2, top + cellSize / 2 + 0.4);
+        patternContext.fillStyle = luminance(color) > 0.55 ? "rgba(24, 33, 31, 0.86)" : "rgba(255, 255, 255, 0.92)";
+        patternContext.fillText(color.symbol, left + cellSize / 2, top + cellSize / 2 + 0.5);
       }
     }
   }
@@ -380,6 +462,7 @@ function generatePattern() {
   renderPalette();
   updateStats();
   elements.printButton.disabled = false;
+  persistState();
 }
 
 function scheduleGenerate() {
@@ -388,14 +471,41 @@ function scheduleGenerate() {
   generateTimer = window.setTimeout(generatePattern, 120);
 }
 
-function loadImageFromUrl(url, name) {
+function createPersistentImageDataUrl(image) {
+  const maxLongEdge = 1200;
+  const longEdge = Math.max(image.naturalWidth, image.naturalHeight);
+  const scale = Math.min(1, maxLongEdge / longEdge);
+  const width = Math.max(1, Math.round(image.naturalWidth * scale));
+  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+
+  canvas.width = width;
+  canvas.height = height;
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+
+  return canvas.toDataURL("image/jpeg", 0.88);
+}
+
+function restorePan(x, y) {
+  window.requestAnimationFrame(() => {
+    elements.canvasFrame.scrollLeft = Number.isFinite(x) ? x : 0;
+    elements.canvasFrame.scrollTop = Number.isFinite(y) ? y : 0;
+  });
+}
+
+function loadImageFromUrl(url, name, options = {}) {
   const image = new Image();
 
   image.onload = () => {
     state.image = image;
     state.imageName = name;
+    state.imageDataUrl = options.imageDataUrl || (options.persistImage ? createPersistentImageDataUrl(image) : null);
     drawSourcePreview(image);
     generatePattern();
+    restorePan(Number(options.panX), Number(options.panY));
   };
 
   image.onerror = () => {
@@ -410,8 +520,17 @@ function handleFile(file) {
     return;
   }
 
-  const url = URL.createObjectURL(file);
-  loadImageFromUrl(url, file.name);
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    loadImageFromUrl(String(reader.result), file.name, { persistImage: true });
+  };
+
+  reader.onerror = () => {
+    elements.fileName.textContent = "Could not read that image";
+  };
+
+  reader.readAsDataURL(file);
 }
 
 function createDemoImage() {
@@ -492,6 +611,121 @@ function printPattern() {
   window.print();
 }
 
+function setZoom(value, options = {}) {
+  const nextZoom = clamp(Number(value), MIN_ZOOM, MAX_ZOOM);
+
+  if (!Number.isFinite(nextZoom)) {
+    return;
+  }
+
+  const previousCellSize = currentCellSize();
+  const centerX = elements.canvasFrame.scrollLeft + elements.canvasFrame.clientWidth / 2;
+  const centerY = elements.canvasFrame.scrollTop + elements.canvasFrame.clientHeight / 2;
+
+  state.zoom = Math.round(nextZoom * 10) / 10;
+  updateZoomLabel();
+  drawPattern();
+
+  if (options.preserveCenter !== false && previousCellSize > 0) {
+    const ratio = currentCellSize() / previousCellSize;
+    elements.canvasFrame.scrollLeft = centerX * ratio - elements.canvasFrame.clientWidth / 2;
+    elements.canvasFrame.scrollTop = centerY * ratio - elements.canvasFrame.clientHeight / 2;
+  }
+
+  persistState();
+}
+
+function resetView() {
+  setZoom(1, { preserveCenter: false });
+  elements.canvasFrame.scrollLeft = 0;
+  elements.canvasFrame.scrollTop = 0;
+  persistState();
+}
+
+function startPan(event) {
+  if (event.button !== 0) {
+    return;
+  }
+
+  panState.active = true;
+  panState.pointerId = event.pointerId;
+  panState.startX = event.clientX;
+  panState.startY = event.clientY;
+  panState.scrollLeft = elements.canvasFrame.scrollLeft;
+  panState.scrollTop = elements.canvasFrame.scrollTop;
+  elements.canvasFrame.classList.add("is-panning");
+  elements.canvasFrame.setPointerCapture(event.pointerId);
+}
+
+function panPreview(event) {
+  if (!panState.active) {
+    return;
+  }
+
+  event.preventDefault();
+  elements.canvasFrame.scrollLeft = panState.scrollLeft - (event.clientX - panState.startX);
+  elements.canvasFrame.scrollTop = panState.scrollTop - (event.clientY - panState.startY);
+}
+
+function endPan(event) {
+  if (!panState.active) {
+    return;
+  }
+
+  panState.active = false;
+  elements.canvasFrame.classList.remove("is-panning");
+
+  if (panState.pointerId !== null && elements.canvasFrame.hasPointerCapture(panState.pointerId)) {
+    elements.canvasFrame.releasePointerCapture(panState.pointerId);
+  }
+
+  panState.pointerId = null;
+  persistState();
+}
+
+function applySavedState(savedState) {
+  setRangeValue(elements.longEdge, savedState.longEdge);
+  setRangeValue(elements.colorCount, savedState.colorCount);
+
+  if (typeof savedState.grid === "boolean") {
+    elements.gridToggle.checked = savedState.grid;
+  }
+
+  if (typeof savedState.symbols === "boolean") {
+    elements.symbolToggle.checked = savedState.symbols;
+  }
+
+  if (Number.isFinite(Number(savedState.zoom))) {
+    state.zoom = Math.round(clamp(Number(savedState.zoom), MIN_ZOOM, MAX_ZOOM) * 10) / 10;
+  }
+
+  updateControlLabels();
+  updateZoomLabel();
+}
+
+function loadInitialState() {
+  const savedState = readSavedState();
+  const savedImage = typeof savedState.imageDataUrl === "string" && savedState.imageDataUrl.startsWith("data:image/")
+    ? savedState.imageDataUrl
+    : "";
+
+  applySavedState(savedState);
+
+  if (savedImage) {
+    loadImageFromUrl(savedImage, savedState.imageName || "Saved image", {
+      imageDataUrl: savedImage,
+      panX: Number(savedState.panX),
+      panY: Number(savedState.panY)
+    });
+    return;
+  }
+
+  loadImageFromUrl(createDemoImage(), "Demo draft loaded", {
+    panX: Number(savedState.panX),
+    panY: Number(savedState.panY)
+  });
+}
+
 elements.imageInput.addEventListener("change", (event) => {
   handleFile(event.target.files[0]);
 });
@@ -520,6 +754,15 @@ elements.generateButton.addEventListener("click", () => {
   generatePattern();
 });
 elements.printButton.addEventListener("click", printPattern);
+elements.zoomOutButton.addEventListener("click", () => setZoom(state.zoom - ZOOM_STEP));
+elements.zoomInButton.addEventListener("click", () => setZoom(state.zoom + ZOOM_STEP));
+elements.resetViewButton.addEventListener("click", resetView);
+elements.zoomRange.addEventListener("input", () => setZoom(Number(elements.zoomRange.value)));
+elements.canvasFrame.addEventListener("pointerdown", startPan);
+elements.canvasFrame.addEventListener("pointermove", panPreview);
+elements.canvasFrame.addEventListener("pointerup", endPan);
+elements.canvasFrame.addEventListener("pointercancel", endPan);
+elements.canvasFrame.addEventListener("scroll", schedulePersistState);
 window.addEventListener("beforeprint", preparePrint);
 
 for (const input of [elements.longEdge, elements.colorCount]) {
@@ -528,12 +771,14 @@ for (const input of [elements.longEdge, elements.colorCount]) {
   });
 }
 
-for (const input of [elements.cellSize, elements.gridToggle, elements.symbolToggle]) {
+for (const input of [elements.gridToggle, elements.symbolToggle]) {
   input.addEventListener("input", () => {
     updateControlLabels();
     drawPattern();
+    persistState();
   });
 }
 
 updateControlLabels();
-loadImageFromUrl(createDemoImage(), "Demo draft loaded");
+updateZoomLabel();
+loadInitialState();
