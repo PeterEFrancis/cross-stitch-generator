@@ -343,7 +343,9 @@ function drawPattern() {
   patternContext.clearRect(0, 0, canvasWidth, canvasHeight);
   patternContext.textAlign = "center";
   patternContext.textBaseline = "middle";
-  patternContext.font = `900 ${Math.max(10, Math.floor(cellSize * 0.64))}px ui-sans-serif, system-ui, sans-serif`;
+  const symbolSize = Math.max(5, Math.floor(cellSize * 0.62));
+
+  patternContext.font = `900 ${symbolSize}px ui-sans-serif, system-ui, sans-serif`;
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -355,7 +357,7 @@ function drawPattern() {
       patternContext.fillStyle = color.hex;
       patternContext.fillRect(left, top, cellSize, cellSize);
 
-      if (elements.symbolToggle.checked && cellSize >= 8) {
+      if (elements.symbolToggle.checked && cellSize >= 7) {
         patternContext.fillStyle = luminance(color) > 0.55 ? "rgba(24, 33, 31, 0.86)" : "rgba(255, 255, 255, 0.92)";
         patternContext.fillText(color.symbol, left + cellSize / 2, top + cellSize / 2 + 0.5);
       }
