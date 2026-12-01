@@ -38,7 +38,6 @@ const elements = {
   colorCountValue: document.querySelector("#colorCountValue"),
   gridToggle: document.querySelector("#gridToggle"),
   symbolToggle: document.querySelector("#symbolToggle"),
-  generateButton: document.querySelector("#generateButton"),
   printButton: document.querySelector("#printButton"),
   zoomOutButton: document.querySelector("#zoomOutButton"),
   zoomInButton: document.querySelector("#zoomInButton"),
@@ -62,7 +61,6 @@ const elements = {
 
 const sourceContext = elements.sourceCanvas.getContext("2d", { willReadFrequently: true });
 const patternContext = elements.patternCanvas.getContext("2d");
-let generateTimer = 0;
 let persistTimer = 0;
 
 function clamp(value, min, max) {
@@ -466,12 +464,6 @@ function generatePattern() {
   persistState();
 }
 
-function scheduleGenerate() {
-  updateControlLabels();
-  window.clearTimeout(generateTimer);
-  generateTimer = window.setTimeout(generatePattern, 120);
-}
-
 function createPersistentImageDataUrl(image) {
   const maxLongEdge = 1200;
   const longEdge = Math.max(image.naturalWidth, image.naturalHeight);
@@ -599,7 +591,6 @@ function preparePrint() {
     return;
   }
 
-  window.clearTimeout(generateTimer);
   generatePattern();
 }
 
@@ -751,10 +742,6 @@ elements.dropZone.addEventListener("drop", (event) => {
   handleFile(event.dataTransfer.files[0]);
 });
 
-elements.generateButton.addEventListener("click", () => {
-  window.clearTimeout(generateTimer);
-  generatePattern();
-});
 elements.printButton.addEventListener("click", printPattern);
 elements.zoomOutButton.addEventListener("click", () => setZoom(state.zoom - ZOOM_STEP));
 elements.zoomInButton.addEventListener("click", () => setZoom(state.zoom + ZOOM_STEP));
@@ -769,21 +756,18 @@ window.addEventListener("beforeprint", preparePrint);
 
 elements.longEdge.addEventListener("input", () => {
   elements.longEdgeValue.value = elements.longEdge.value;
-  scheduleGenerate();
 });
-elements.longEdgeValue.addEventListener("input", () => {
-  if (elements.longEdgeValue.validity.valid && elements.longEdgeValue.value) {
-    elements.longEdge.value = elements.longEdgeValue.value;
-    scheduleGenerate();
-  }
+elements.longEdge.addEventListener("change", () => {
+  elements.longEdgeValue.value = elements.longEdge.value;
+  generatePattern();
 });
-elements.longEdgeValue.addEventListener("blur", () => {
+elements.longEdgeValue.addEventListener("change", () => {
   const previousValue = elements.longEdge.value;
   setRangeValue(elements.longEdge, elements.longEdgeValue.valueAsNumber);
   elements.longEdgeValue.value = elements.longEdge.value;
 
   if (elements.longEdge.value !== previousValue) {
-    scheduleGenerate();
+    generatePattern();
   }
 });
 elements.longEdgeValue.addEventListener("keydown", (event) => {
@@ -791,11 +775,11 @@ elements.longEdgeValue.addEventListener("keydown", (event) => {
     elements.longEdgeValue.blur();
   }
 });
-elements.colorCount.addEventListener("input", scheduleGenerate);
+elements.colorCount.addEventListener("input", updateControlLabels);
+elements.colorCount.addEventListener("change", generatePattern);
 
 for (const input of [elements.gridToggle, elements.symbolToggle]) {
-  input.addEventListener("input", () => {
-    updateControlLabels();
+  input.addEventListener("change", () => {
     drawPattern();
     persistState();
   });

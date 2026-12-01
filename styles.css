@@ -137,10 +137,6 @@ h2 {
   border-color: var(--line);
 }
 
-.full-width {
-  width: 100%;
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
