@@ -137,7 +137,6 @@ function schedulePersistState() {
 }
 
 function updateControlLabels() {
-  elements.longEdgeValue.value = elements.longEdge.value;
   elements.colorCountValue.value = elements.colorCount.value;
 }
 
@@ -687,6 +686,7 @@ function endPan(event) {
 
 function applySavedState(savedState) {
   setRangeValue(elements.longEdge, savedState.longEdge);
+  elements.longEdgeValue.value = elements.longEdge.value;
   setRangeValue(elements.colorCount, savedState.colorCount);
 
   if (typeof savedState.grid === "boolean") {
@@ -767,11 +767,31 @@ elements.canvasFrame.addEventListener("pointercancel", endPan);
 elements.canvasFrame.addEventListener("scroll", schedulePersistState);
 window.addEventListener("beforeprint", preparePrint);
 
-for (const input of [elements.longEdge, elements.colorCount]) {
-  input.addEventListener("input", () => {
+elements.longEdge.addEventListener("input", () => {
+  elements.longEdgeValue.value = elements.longEdge.value;
+  scheduleGenerate();
+});
+elements.longEdgeValue.addEventListener("input", () => {
+  if (elements.longEdgeValue.validity.valid && elements.longEdgeValue.value) {
+    elements.longEdge.value = elements.longEdgeValue.value;
     scheduleGenerate();
-  });
-}
+  }
+});
+elements.longEdgeValue.addEventListener("blur", () => {
+  const previousValue = elements.longEdge.value;
+  setRangeValue(elements.longEdge, elements.longEdgeValue.valueAsNumber);
+  elements.longEdgeValue.value = elements.longEdge.value;
+
+  if (elements.longEdge.value !== previousValue) {
+    scheduleGenerate();
+  }
+});
+elements.longEdgeValue.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    elements.longEdgeValue.blur();
+  }
+});
+elements.colorCount.addEventListener("input", scheduleGenerate);
 
 for (const input of [elements.gridToggle, elements.symbolToggle]) {
   input.addEventListener("input", () => {

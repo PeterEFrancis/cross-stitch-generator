@@ -271,6 +271,16 @@ h2 {
   font-weight: 850;
 }
 
+.control-row input[type="number"] {
+  width: 4.5rem;
+  padding: 4px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--panel);
+  text-align: right;
+}
+
 .control-row input[type="range"] {
   grid-column: 1 / -1;
   width: 100%;
